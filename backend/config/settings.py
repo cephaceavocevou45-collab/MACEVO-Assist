@@ -17,13 +17,19 @@ MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "corsheaders.midd
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [], "APP_DIRS": True, "OPTIONS": {"context_processors": ["django.template.context_processors.request", "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages"]}}]
 WSGI_APPLICATION = "config.wsgi.application"
-DATABASES = {
-    "default": dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
-        ssl_require=bool(os.getenv("RENDER")),
-    )
-}
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if os.getenv("RENDER") and not DATABASE_URL:
+    raise RuntimeError("Set DATABASE_URL to the Render PostgreSQL internal connection URL.")
+if DATABASE_URL:
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=bool(os.getenv("RENDER")),
+        )
+    }
+else:
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 AUTH_PASSWORD_VALIDATORS = []
 LANGUAGE_CODE = "fr-fr"
 TIME_ZONE = "Africa/Porto-Novo"
