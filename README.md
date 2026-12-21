@@ -46,3 +46,9 @@ Le webhook est `/api/webhooks/whatsapp/`. Meta ne peut pas joindre `localhost`; 
 ## Limites MVP
 
 La connexion WhatsApp est manuelle, pas encore via Meta Embedded Signup. Le backend Docker doit être hébergé avec une base de données persistante avant usage réel; SQLite inclus est destiné au développement. Le classificateur PyTorch repose sur un petit corpus français de prototype et n’est pas validé pour le fon.
+
+### Relier le déploiement Django à Actions
+
+Le workflow `Backend · Build image` construit l’image à chaque mise à jour du backend. Pour que GitHub Actions déclenche aussi son déploiement, crée d’abord le service Django sur Render depuis le dépôt et configure une base de données persistante. Dans Render, copie son **Deploy Hook**. Dans GitHub, ajoute le secret Actions `RENDER_DEPLOY_HOOK_URL` avec cette URL, puis la variable Actions `RENDER_DEPLOY_ENABLED=true`. Le job `Déploiement backend (Render)` apparaîtra alors et déclenchera le déploiement après le build. Le hook est secret et ne doit jamais être commité.
+
+Après le premier déploiement backend, ajoute l’adresse publique du service dans `VITE_API_BASE_URL` (avec `/api`) et laisse le workflow Pages reconstruire le frontend. Tu pourras alors reporter l’URL publique `/api/webhooks/whatsapp/` dans Meta.
