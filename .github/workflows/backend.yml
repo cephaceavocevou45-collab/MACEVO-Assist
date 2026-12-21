@@ -26,3 +26,13 @@ jobs:
           context: backend
           push: false
           tags: macevo-assist-backend:latest
+  deploy:
+    name: Déclencher le déploiement Render
+    if: ${{ vars.RENDER_DEPLOY_ENABLED == 'true' }}
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Déployer la dernière version sur Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"
