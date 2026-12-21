@@ -31,13 +31,11 @@ npm run dev -- --host 127.0.0.1
 
 Ouvre `http://127.0.0.1:5173`.
 
-## GitHub Actions et frontend
+## GitHub Actions et Cloudflare Pages
 
-Le workflow `Frontend · GitHub Pages` construit et publie le frontend à chaque push sur `main`. Active **Settings → Pages → Build and deployment → GitHub Actions** dans le dépôt. L’URL attendue est `https://cephaceavocevou45-collab.github.io/MACEVO-Assist/`.
+Le workflow `Frontend - Cloudflare Pages` construit React et publie chaque push sur `main` avec Wrangler. Dans Cloudflare, cree d'abord le projet Pages `macevo-assist` (branche de production `main`). Dans GitHub > Settings > Secrets and variables > Actions, ajoute les secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`. Le jeton doit avoir le droit Account > Cloudflare Pages > Edit. Ajoute aussi la variable Actions `CLOUDFLARE_DEPLOY_ENABLED=true` pour lancer la publication. Tant qu'elle n'est pas active, Actions construit le site et laisse le job de deploiement en attente (skipped). Les builds et publications du frontend apparaitront dans l'onglet Actions.
 
-Pour connecter la page publiée au backend hébergé, ajoute la variable Actions `VITE_API_BASE_URL` dans **Settings → Secrets and variables → Actions → Variables**. Valeur : URL publique du backend suivie de `/api`, par exemple `https://api.exemple.com/api`. Tant que le backend n’est pas déployé, l’inscription et les espaces privés ne marcheront que sur la version locale.
-
-Le workflow backend vérifie la construction de l’image Docker. Il ne publie pas encore Django sur un hébergeur : ce service doit être déployé séparément sur une plateforme HTTPS, et ses secrets doivent être configurés dans cette plateforme. Les exécutions de build et de publication Pages apparaissent dans l’onglet **Actions**.
+Le workflow `Backend - Docker build` verifie l'image Django et PyTorch, sans la publier. Cloudflare Containers peut heberger ce backend, mais demande le plan Workers Paid, avec un minimum annonce de 5 USD/mois, et il reste a choisir une base de donnees persistante. Je n'active donc pas le deploiement backend avant que cette option de facturation et la base soient decidees. Si Django est heberge, ajoute son URL publique suivie de `/api` comme variable GitHub Actions `VITE_API_BASE_URL`, puis relance Pages.
 
 ## WhatsApp Cloud API
 
@@ -46,9 +44,3 @@ Le webhook est `/api/webhooks/whatsapp/`. Meta ne peut pas joindre `localhost`; 
 ## Limites MVP
 
 La connexion WhatsApp est manuelle, pas encore via Meta Embedded Signup. Le backend Docker doit être hébergé avec une base de données persistante avant usage réel; SQLite inclus est destiné au développement. Le classificateur PyTorch repose sur un petit corpus français de prototype et n’est pas validé pour le fon.
-
-### Relier le déploiement Django à Actions
-
-Le workflow `Backend · Build image` construit l’image à chaque mise à jour du backend. Pour que GitHub Actions déclenche aussi son déploiement, crée d’abord le service Django sur Render depuis le dépôt et configure une base de données persistante. Dans Render, copie son **Deploy Hook**. Dans GitHub, ajoute le secret Actions `RENDER_DEPLOY_HOOK_URL` avec cette URL, puis la variable Actions `RENDER_DEPLOY_ENABLED=true`. Le job `Déploiement backend (Render)` apparaîtra alors et déclenchera le déploiement après le build. Le hook est secret et ne doit jamais être commité.
-
-Après le premier déploiement backend, ajoute l’adresse publique du service dans `VITE_API_BASE_URL` (avec `/api`) et laisse le workflow Pages reconstruire le frontend. Tu pourras alors reporter l’URL publique `/api/webhooks/whatsapp/` dans Meta.

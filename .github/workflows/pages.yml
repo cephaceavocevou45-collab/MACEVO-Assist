@@ -1,21 +1,24 @@
-﻿name: Frontend · GitHub Pages
+﻿name: Frontend · Cloudflare Pages
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  deployments: write
 
 concurrency:
-  group: pages
+  group: cloudflare-pages-production
   cancel-in-progress: true
 
 jobs:
   build:
+    name: Construire React
     runs-on: ubuntu-latest
     steps:
       - name: Récupérer le code
@@ -33,18 +36,28 @@ jobs:
         working-directory: frontend
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-        run: npm run build -- --base=/MACEVO-Assist/
-      - name: Préparer GitHub Pages
-        uses: actions/upload-pages-artifact@v3
+        run: npm run build
+      - name: Archiver le site compilé
+        uses: actions/upload-artifact@v4
         with:
+          name: macevo-assist-pages
           path: frontend/dist
+          if-no-files-found: error
   deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    name: Publier sur Cloudflare Pages
+    if: ${{ vars.CLOUDFLARE_DEPLOY_ENABLED == 'true' }}
     needs: build
+    runs-on: ubuntu-latest
     steps:
-      - name: Publier sur GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Télécharger le site compilé
+        uses: actions/download-artifact@v4
+        with:
+          name: macevo-assist-pages
+          path: frontend/dist
+      - name: Déployer vers Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy frontend/dist --project-name=macevo-assist --branch=main
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}

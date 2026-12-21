@@ -1,4 +1,4 @@
-﻿name: Backend · Build image
+﻿name: Backend · Docker build
 
 on:
   push:
@@ -10,36 +10,19 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build:
+    name: Vérifier l’image Django + PyTorch
     runs-on: ubuntu-latest
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
       - name: Configurer Docker Buildx
         uses: docker/setup-buildx-action@v3
-      - name: Construire l’image backend Django
+      - name: Construire l’image backend
         uses: docker/build-push-action@v6
         with:
           context: backend
           push: false
           tags: macevo-assist-backend:latest
-  deploy:
-    name: Déploiement backend (Render)
-    if: ${{ vars.RENDER_DEPLOY_ENABLED == 'true' }}
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: backend-production
-    steps:
-      - name: Déclencher le déploiement Render
-        env:
-          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: |
-          if [ -z "$DEPLOY_HOOK" ]; then
-            echo "Le secret RENDER_DEPLOY_HOOK_URL doit être configuré dans GitHub Actions."
-            exit 1
-          fi
-          curl --fail --silent --show-error --request POST "$DEPLOY_HOOK"
