@@ -7,9 +7,10 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || `http://${LOCAL_API_HOST}:
 async function api(path, options = {}) {
   const method = options.method || 'GET';
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    if (!document.cookie.includes('csrftoken=')) await fetch(`${API_BASE}/auth/csrf/`, { credentials: 'include' });
-    const match = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
-    options.headers = { ...(options.headers || {}), 'X-CSRFToken': match ? decodeURIComponent(match[1]) : '' };
+    const csrfResponse = await fetch(`${API_BASE}/auth/csrf/`, { credentials: 'include' });
+    const csrfData = await csrfResponse.json().catch(() => ({}));
+    if (!csrfResponse.ok || !csrfData.csrfToken) throw new Error(csrfData.error || 'Impossible de préparer la connexion sécurisée.');
+    options.headers = { ...(options.headers || {}), 'X-CSRFToken': csrfData.csrfToken };
   }
   const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...options, headers: { ...(options.headers || {}), ...(options.body ? { 'Content-Type': 'application/json' } : {}) } });
   const data = await response.json().catch(() => ({}));
